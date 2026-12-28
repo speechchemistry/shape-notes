@@ -30,6 +30,20 @@ The same colours can be added to sheet music:
 - [`python/colour_notes_using_music21.py`](python/colour_notes_using_music21.py): a [music21](https://web.mit.edu/music21/) script that colours the notes of a MIDI or MusicXML file and saves the result as MusicXML.
 - [`python/musescore_to_html.py`](python/musescore_to_html.py): turns a coloured score's SVG page exports from MuseScore into one HTML page, on the keyboard's grey background, with the OKLCH colours (and wider-gamut Display P3 colours on screens that support them). Needs only the Python standard library.
 
+### Running the Python scripts
+
+Colour a MIDI or MusicXML file with music21 (install it first with `pip install music21 pandas`):
+
+```
+python3 python/colour_notes_using_music21.py hymn.mid hymn_coloured.musicxml
+```
+
+Turn a coloured score into a web page: in MuseScore, use **File → Export** and choose **SVG**, which writes one file per page. Then combine the pages:
+
+```
+python3 python/musescore_to_html.py hymn-1.svg hymn-2.svg -o hymn.html
+```
+
 ## Licence
 
 The work relies on the shapes defined in Musescore, and makes use of the WebAudioFontPlayer.js . This is why the license is GPL.
