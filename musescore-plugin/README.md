@@ -17,6 +17,17 @@ Colours the noteheads in a MuseScore score by tonic sol-fa, using the same colou
 - Enharmonic notes share a colour, e.g. *di* and *ra*.
 - Grace notes are coloured too. Stems, accidentals and the rest of the score stay black.
 
+## Making a web page from the score
+
+MuseScore can only store sRGB colours. To show the score with the full OKLCH colours, as on the keyboard:
+
+1. Export the coloured score with **File → Export**, choosing **SVG**. MuseScore writes one file per page.
+2. Combine the pages with [`musescore_to_html.py`](../python/musescore_to_html.py):
+
+   ```
+   python3 musescore_to_html.py hymn-1.svg hymn-2.svg -o hymn.html
+   ```
+
 ## Known limitations
 
 - Transposing instruments (e.g. B♭ clarinet) haven't been fully tested. It's worth checking with Concert Pitch both on and off.
