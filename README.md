@@ -22,4 +22,13 @@ Examples:
 - [Chromatic](https://speechchemistry.github.io/shape-notes/major_notes_with_touch_online.html?layout=chromatic)
 - [Start on G2 with sustain](https://speechchemistry.github.io/shape-notes/major_notes_with_touch_online.html?start=G2&sustain=on)
 
+## Colouring scores
+
+The same colours can be added to sheet music:
+
+- [`musescore-plugin/`](musescore-plugin/): a MuseScore 4 plugin that colours notes by tonic sol-fa, relative to the key signature.
+- [`python/`](python/): a [music21](https://web.mit.edu/music21/) script that colours the notes of a MIDI or MusicXML file and saves the result as MusicXML.
+
+## Licence
+
 The work relies on the shapes defined in Musescore, and makes use of the WebAudioFontPlayer.js . This is why the license is GPL.
