@@ -1,7 +1,8 @@
 import QtQuick
 import MuseScore 3.0
 
-// Colours notes by tonic sol-fa ("red la" scheme), relative to the key signature.
+// Colours notes by tonic sol-fa ("red la" scheme), relative to the key signature,
+// and gives them Aikin 7-shape noteheads.
 // Colours from https://github.com/speechchemistry/shape-notes
 // (major_notes_with_touch_online.html, sRGB values).
 // Minor keys are treated as their relative major (la-based minor),
@@ -10,8 +11,8 @@ import MuseScore 3.0
 MuseScore {
     id: shapeNoteColours
     title: "Shape Note Colours"
-    description: "Colours notes by tonic sol-fa degree (red la), relative to the key signature. Works on the selection, or the whole score if nothing is selected."
-    version: "0.1"
+    description: "Colours notes by tonic sol-fa degree (red la) and gives them Aikin shape noteheads, relative to the key signature. Works on the selection, or the whole score if nothing is selected."
+    version: "0.2"
     categoryCode: "color-notes"
 
     // Index = semitones above do. Enharmonic pairs share a colour.
@@ -40,6 +41,8 @@ MuseScore {
 
     function colourNote(note, keySig) {
         note.color = solfaColours[semitonesAboveDo(note.tpc, keySig)]
+        // Aikin 7-shape noteheads. If you only want the colours, comment out the next line:
+        note.headScheme = NoteHeadScheme.HEAD_SHAPE_NOTE_7_AIKIN
     }
 
     function colourChord(chord, keySig) {
