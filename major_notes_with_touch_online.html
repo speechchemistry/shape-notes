@@ -6,28 +6,30 @@
          a finger's width rather than shrunk to fit a desktop-sized page -->
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <style>
-        /* Note colours, from the OKLCH model in issue #2: hues every 30°
-           from a red anchor at 24°, lightness following a sine wave
-           (L = 0.597 + 0.18 sin(H - 24°)), chroma at 95% of the sRGB
-           maximum. The background is perceptual middle grey.
+        /* Note colours, from the OKLCH model in issues #2 and #11: hues
+           every 30° from a red anchor at 24°, lightness following a sine
+           wave (L = 0.597 + 0.18 sin(H - 24°)). Chroma is a blend between
+           equal chroma for every note and each note's sRGB maximum, set so
+           the most vivid note has 2× the chroma of the least vivid. The
+           background is perceptual middle grey.
            The hex values are sRGB fallbacks for browsers without oklch()
            (Safari < 15.4, Chrome < 111, Firefox < 113). */
         :root {
             --background: #777777;
-            --do: #5a11b4;
-            --re: #b2146d;
-            --mi: #e6791c;
-            --fa: #0336d6;
-            --so: #830f8e;
-            --la: #e91d33;
-            --ti: #daa621;
+            --do: #5727a5;
+            --re: #aa2b6c;
+            --mi: #df7d33;
+            --fa: #1342c1;
+            --so: #7e2387;
+            --la: #db3e42;
+            --ti: #d8a635;
             /* Chromatic notes; each colour is shared by both spellings,
                e.g. --di is also ra */
-            --fi: #b6c123;
-            --di: #27d23a;
-            --si: #21b395;
-            --ri: #19909a;
-            --li: #116e96;
+            --fi: #b6c03f;
+            --di: #4fcd55;
+            --si: #2ab295;
+            --ri: #05909b;
+            --li: #046e98;
         }
 
         /* A custom property accepts any value, so declaring the oklch()
@@ -36,18 +38,38 @@
         @supports (color: oklch(0 0 0)) {
             :root {
                 --background: oklch(0.569 0 0);
-                --do: oklch(0.417 0.219 294);
-                --re: oklch(0.507 0.198 354);
-                --mi: oklch(0.687 0.164 54);
-                --fa: oklch(0.441 0.243 264);
-                --so: oklch(0.441 0.197 324);
-                --la: oklch(0.597 0.229 24);
-                --ti: oklch(0.753 0.147 84);
-                --fi: oklch(0.777 0.166 114);
-                --di: oklch(0.753 0.232 144);
-                --si: oklch(0.687 0.124 174);
-                --ri: oklch(0.597 0.097 204);
-                --li: oklch(0.507 0.101 234);
+                --do: oklch(0.417 0.187 294);
+                --re: oklch(0.507 0.173 354);
+                --mi: oklch(0.687 0.148 54);
+                --fa: oklch(0.441 0.204 264);
+                --so: oklch(0.441 0.172 324);
+                --la: oklch(0.597 0.194 24);
+                --ti: oklch(0.753 0.137 84);
+                --fi: oklch(0.777 0.150 114);
+                --di: oklch(0.753 0.196 144);
+                --si: oklch(0.687 0.121 174);
+                --ri: oklch(0.597 0.101 204);
+                --li: oklch(0.507 0.105 234);
+            }
+        }
+
+        /* Wider-gamut screens: the same rule with Display P3's own maximums */
+        @media (color-gamut: p3) {
+            @supports (color: oklch(0 0 0)) {
+                :root {
+                    --do: oklch(0.417 0.214 294);
+                    --re: oklch(0.507 0.212 354);
+                    --mi: oklch(0.687 0.182 54);
+                    --fa: oklch(0.441 0.265 264);
+                    --so: oklch(0.441 0.204 324);
+                    --la: oklch(0.597 0.241 24);
+                    --ti: oklch(0.753 0.168 84);
+                    --fi: oklch(0.777 0.188 114);
+                    --di: oklch(0.753 0.272 144);
+                    --si: oklch(0.687 0.168 174);
+                    --ri: oklch(0.597 0.136 204);
+                    --li: oklch(0.507 0.139 234);
+                }
             }
         }
 

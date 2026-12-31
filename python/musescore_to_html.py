@@ -8,20 +8,20 @@ major_notes_with_touch_online.html). This script:
   * stacks the pages, in the order given, inline in a single HTML file,
   * puts them on the app's perceptual middle grey, oklch(0.569 0 0),
   * tags every coloured notehead with its note name, so CSS can recolour
-    it: the hex stays as a fallback, browsers with oklch() get colours at
-    --srgb-percent of the maximum chroma that fits in sRGB, and displays
-    that report P3 get colours at --p3-percent of the Display P3 maximum
-    (both default to 100%; the app itself uses 95% of sRGB),
+    it: the hex stays as a fallback, browsers with oklch() get the app's
+    sRGB colours, and displays that report P3 get its Display P3 colours,
   * scales the pages to the window width, and prints one score page per
     sheet of paper.
 
-The colour model is the one from issue #2: hues every 30 degrees from a
-red anchor at 24 degrees, L = 0.597 + 0.18 sin(H - 24 degrees), chroma a
-percentage of the gamut maximum at that hue and lightness.
+The colour model is the one from issues #2 and #11: hues every 30 degrees
+from a red anchor at 24 degrees, L = 0.597 + 0.18 sin(H - 24 degrees).
+Chroma is a blend between equal chroma for every note and each note's
+maximum in the gamut, set so the most vivid note has twice the chroma of
+the least vivid.
 
 Usage:
     python3 musescore_to_html.py page-1.svg page-2.svg -o hymn.html
-    python3 musescore_to_html.py *.svg --srgb-percent 95 --p3-percent 95
+    python3 musescore_to_html.py *.svg
 
 Needs only the Python standard library.
 """
@@ -43,14 +43,19 @@ ORDER = ["do", "di", "re", "ri", "mi", "fa", "fi", "so", "si", "la", "li", "ti"]
 
 # Fallback hex colours exactly as in major_notes_with_touch_online.html and
 # in MuseScore's exports; these are how the script recognises each note.
-HEX = {"do": "#5a11b4", "re": "#b2146d", "mi": "#e6791c", "fa": "#0336d6",
-       "so": "#830f8e", "la": "#e91d33", "ti": "#daa621", "fi": "#b6c123",
-       "di": "#27d23a", "si": "#21b395", "ri": "#19909a", "li": "#116e96"}
+HEX = {"do": "#5727a5", "re": "#aa2b6c", "mi": "#df7d33", "fa": "#1342c1",
+       "so": "#7e2387", "la": "#db3e42", "ti": "#d8a635", "fi": "#b6c03f",
+       "di": "#4fcd55", "si": "#2ab295", "ri": "#05909b", "li": "#046e98"}
+
+# The fallbacks before issue #11 (95% of the sRGB maximum chroma), so that
+# scores coloured with the older plugin are still recognised.
+OLD_HEX = {"do": "#5a11b4", "re": "#b2146d", "mi": "#e6791c", "fa": "#0336d6",
+           "so": "#830f8e", "la": "#e91d33", "ti": "#daa621", "fi": "#b6c123",
+           "di": "#27d23a", "si": "#21b395", "ri": "#19909a", "li": "#116e96"}
 
 BACKGROUND_OKLCH = "oklch(0.569 0 0)"
 BACKGROUND_HEX = "#777777"
-SRGB_DEFAULT = 100  # the app itself uses 95 today
-P3_DEFAULT = 100
+VIVID_RATIO = 2  # chroma of the most vivid note / the least vivid
 
 
 def lightness(hue):
@@ -92,13 +97,21 @@ def max_chroma(L, h, space):
     return lo
 
 
-def palette(space, percent):
-    """{note: 'oklch(L C H)'} at percent of the gamut's maximum chroma."""
+def palette(space):
+    """{note: 'oklch(L C H)'}, balancing chroma between notes (issue #11).
+
+    Every note goes the same fraction t of the way from the shared equal
+    chroma (the lowest maximum of the twelve) to its own maximum.
+    """
+    light = {h: round(lightness(h), 3) for h in NOTES}
+    most = {h: max_chroma(light[h], h, space) for h in NOTES}
+    equal = min(most.values())
+    t = (VIVID_RATIO - 1) / (max(most.values()) / equal - 1)
     out = {}
     for h, name in NOTES.items():
-        L = round(lightness(h), 3)
-        C = round(max_chroma(L, h, space) * percent / 100, 3)
-        # At or near 100%, rounding up can leave the gamut: step back in.
+        L = light[h]
+        C = round(equal + t * (most[h] - equal), 3)
+        # Rounding up can leave the gamut: step back in.
         while C > 0 and not _in_gamut(L, C, h, space):
             C = round(C - 0.001, 3)
         out[name] = f"oklch({L:.3f} {C:.3f} {h})"
@@ -151,9 +164,9 @@ def title_of(text, fallback):
 
 # ------------------------------------------------------------------- HTML
 
-def build_html(pages, title, page_mm, srgb_percent, p3_percent):
-    srgb = palette("srgb", srgb_percent)
-    p3 = palette("p3", p3_percent)
+def build_html(pages, title, page_mm):
+    srgb = palette("srgb")
+    p3 = palette("p3")
 
     def block(values, indent):
         pad = " " * indent
@@ -171,15 +184,17 @@ def build_html(pages, title, page_mm, srgb_percent, p3_percent):
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{html.escape(title)}</title>
     <style>
-        /* Note colours from the OKLCH model in issue #2: hues every 30°
-           from a red anchor at 24°, L = 0.597 + 0.18 sin(H - 24°).
+        /* Note colours from the OKLCH model in issues #2 and #11: hues every
+           30° from a red anchor at 24°, L = 0.597 + 0.18 sin(H - 24°).
+           Chroma is balanced so the most vivid note has {VIVID_RATIO:g}× the
+           chroma of the least vivid.
            Hex: sRGB fallbacks for browsers without oklch(). */
         :root {{
             --background: {BACKGROUND_HEX};
 {hex_block}
         }}
 
-        /* Chroma at {srgb_percent:g}% of the sRGB maximum. */
+        /* Chroma balanced within sRGB. */
         @supports (color: oklch(0 0 0)) {{
             :root {{
                 --background: {BACKGROUND_OKLCH};
@@ -187,8 +202,8 @@ def build_html(pages, title, page_mm, srgb_percent, p3_percent):
             }}
         }}
 
-        /* Wider-gamut screens: chroma at {p3_percent:g}% of the Display P3
-           maximum, same hue and lightness. */
+        /* Wider-gamut screens: chroma balanced within Display P3,
+           same hue and lightness. */
         @media (color-gamut: p3) {{
             @supports (color: oklch(0 0 0)) {{
                 :root {{
@@ -238,17 +253,9 @@ def main(argv=None):
     ap.add_argument("-o", "--output", type=Path,
                     help="output HTML file (default: first SVG's name, without page number)")
     ap.add_argument("--title", help="page title (default: from the SVG)")
-    ap.add_argument("--srgb-percent", type=float, default=SRGB_DEFAULT,
-                    help=f"percent of the sRGB maximum chroma (default {SRGB_DEFAULT}; the app uses 95)")
-    ap.add_argument("--p3-percent", type=float, default=P3_DEFAULT,
-                    help=f"percent of the Display P3 maximum chroma (default {P3_DEFAULT})")
     args = ap.parse_args(argv)
 
-    for name in ("srgb_percent", "p3_percent"):
-        if not 0 < getattr(args, name) <= 100:
-            ap.error(f"--{name.replace('_', '-')} must be above 0 and at most 100")
-
-    hex_to_note = {v.lower(): k for k, v in HEX.items()}
+    hex_to_note = {v.lower(): k for d in (OLD_HEX, HEX) for k, v in d.items()}
     unknown, pages, sizes = {}, [], []
     first_text = None
     for path in args.svgs:
@@ -272,7 +279,7 @@ def main(argv=None):
         stem = re.sub(r"[-_ ]?\(?\d+\)?$", "", args.svgs[0].stem) or args.svgs[0].stem
         out = args.svgs[0].with_name(stem + ".html")
 
-    out.write_text(build_html(pages, title, (w, h), args.srgb_percent, args.p3_percent), encoding="utf-8")
+    out.write_text(build_html(pages, title, (w, h)), encoding="utf-8")
     print(f"wrote {out} ({len(pages)} page{'s' if len(pages) != 1 else ''})")
 
 
