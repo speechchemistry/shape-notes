@@ -137,21 +137,29 @@
             background-color: var(--background);
         }
 
-        .Note.do { fill: var(--do); }
-        .Note.re { fill: var(--re); }
-        .Note.mi { fill: var(--mi); }
-        .Note.fa { fill: var(--fa); }
-        .Note.so { fill: var(--so); }
-        .Note.la { fill: var(--la); }
-        .Note.ti { fill: var(--ti); }
-        .Note.fi { fill: var(--fi); }
-        .Note.di { fill: var(--di); }
-        .Note.si { fill: var(--si); }
-        .Note.ri { fill: var(--ri); }
-        .Note.li { fill: var(--li); }
+        /* Each key sets --note to its own colour, which its shape always
+           uses and its hexagon uses while it's pressed */
+        .Key.do { --note: var(--do); }
+        .Key.re { --note: var(--re); }
+        .Key.mi { --note: var(--mi); }
+        .Key.fa { --note: var(--fa); }
+        .Key.so { --note: var(--so); }
+        .Key.la { --note: var(--la); }
+        .Key.ti { --note: var(--ti); }
+        .Key.fi { --note: var(--fi); }
+        .Key.di { --note: var(--di); }
+        .Key.si { --note: var(--si); }
+        .Key.ri { --note: var(--ri); }
+        .Key.li { --note: var(--li); }
+
+        .Note { fill: var(--note); }
 
         /* Sharp and flat signs on chromatic keys */
         .Accidental { fill: black; }
+
+        /* Shapes and signs are drawn on top of the hexagon, so let touches
+           through to it */
+        .Note, .Accidental { pointer-events: none; }
 
         /* Stop the browser's own scroll/zoom/selection gestures from
            competing with a finger tracing across the keyboard */
@@ -164,21 +172,36 @@
 
         /* Base look of every hexagon key. These properties live here rather
            than on the shared <polygon> in <defs> so they're inherited
-           per <use> instance, which lets .active below recolor just one
-           key at a time. */
+           per <use> instance, which lets .active below fill just one key
+           at a time. */
         svg use[href="#Hexagon"] {
             fill: none;
             stroke: #888;
             pointer-events: visible;
         }
 
-        /* Highlight for whichever hexagon a pointer is currently over.
-           Stroke is left unchanged (only fill lightens) because adjacent
-           hexagons share edges: a bolder stroke on just one of them makes
-           whichever hexagon comes later in the SVG's paint order win at
-           that shared edge, which looked inconsistent. */
-        svg use[href="#Hexagon"].active {
-            fill: rgba(255, 255, 255, 0.2);
+        /* A pressed key: the whole hexagon fills with the note's colour.
+           Its stroke is left unchanged because adjacent hexagons share
+           edges: a bolder stroke on just one of them makes whichever
+           hexagon comes later in the SVG's paint order win at that shared
+           edge, which looked inconsistent. */
+        .Key.active use[href="#Hexagon"] {
+            fill: var(--note);
+        }
+
+        /* The shape on a pressed key gets a background-grey outline so it
+           stays visible against the fill. The stroke is painted first and
+           the shape's fill then covers its inner half, so the outline sits
+           outside the shape and doesn't make it look smaller. What shows is
+           half the stroke width: 1.5 units on the small chromatic shapes,
+           and 3 on the large ones, which are drawn at scale(2). The round
+           caps finish the corner where each path starts and ends. */
+        .Key.active .Note {
+            stroke: var(--background);
+            stroke-width: 3;
+            stroke-linejoin: round;
+            stroke-linecap: round;
+            paint-order: stroke;
         }
     </style>
 </head>
@@ -193,7 +216,7 @@
                 <!-- fill/stroke/pointer-events are set in the <style> block on
                      use[href="#Hexagon"] instead of here, so they're inherited
                      per <use> instance and can be overridden individually
-                     (e.g. by .active) rather than fixed for every hexagon -->
+                     (e.g. by .Key.active) rather than fixed for every hexagon -->
                 <polygon points="
                 0,-57.73502692
                 50,-28.86751346
@@ -287,8 +310,8 @@
         // up from do. A natural key shows its own shape. A chromatic key
         // shows both spellings: the sharp (the shape of the note below,
         // with ♯) underneath, and the flat (the shape of the note above,
-        // with ♭) on top, e.g. di/ra. Colours come from the CSS class
-        // named by `natural` or `colour`.
+        // with ♭) on top, e.g. di/ra. Colours come from the key's
+        // CSS class, named by `natural` or `colour`.
         const PITCH_CLASSES = [
             { natural: 'do' },
             { sharp: 'do', flat: 're', colour: 'di' },
@@ -345,7 +368,7 @@
 
         // A natural key: one large shape in the middle of the hexagon
         function drawNaturalKey(parent, note, x, y) {
-            drawPath(parent, `Note ${note.natural}`, SHAPES[note.natural],
+            drawPath(parent, 'Note', SHAPES[note.natural],
                 `translate(${x} ${y}) scale(2) translate(-17.8 0)`);
         }
 
@@ -357,7 +380,7 @@
                 { shape: note.flat, sign: 'flat', dy: -14.4337567 },
             ];
             for (const { shape, sign, dy } of spellings) {
-                drawPath(parent, `Note ${note.colour}`, SHAPES[shape],
+                drawPath(parent, 'Note', SHAPES[shape],
                     `translate(${x} ${y + dy}) translate(-17.8 0)`);
                 drawPath(parent, 'Accidental', ACCIDENTALS[sign],
                     `translate(${x - 25} ${y + dy}) scale(0.333) translate(-11.7 0)`);
@@ -365,7 +388,7 @@
         }
 
         // Pitch, in semitones above the bottom-left "do", of every
-        // hexagon key, looked up by its <use> element
+        // key, looked up by its <g> element
         const noteMap = new Map();
 
         // Centres of the leftmost and rightmost keys actually drawn. A
@@ -387,16 +410,20 @@
                 if (!layout.pitchClasses.includes(pitchClass)) continue;
 
                 const note = PITCH_CLASSES[pitchClass];
-                if (note.natural) drawNaturalKey(keysEl, note, x, y);
-                else drawChromaticKey(keysEl, note, x, y);
+                const key = document.createElementNS(SVG_NS, 'g');
+                key.setAttribute('class', `Key ${note.natural ?? note.colour}`);
 
-                // The hexagon goes after the shape so its highlight is
-                // drawn on top
+                // The hexagon goes before the shape so that its fill, when
+                // the key is pressed, is drawn underneath
                 const hex = document.createElementNS(SVG_NS, 'use');
                 hex.setAttribute('href', '#Hexagon');
                 hex.setAttribute('transform', `translate(${x} ${y})`);
-                keysEl.appendChild(hex);
-                noteMap.set(hex, semitones);
+                key.appendChild(hex);
+
+                if (note.natural) drawNaturalKey(key, note, x, y);
+                else drawChromaticKey(key, note, x, y);
+                keysEl.appendChild(key);
+                noteMap.set(key, semitones);
                 minKeyX = Math.min(minKeyX, x);
                 maxKeyX = Math.max(maxKeyX, x);
             }
@@ -434,16 +461,15 @@
         window.addEventListener('resize', fitKeyboard);
 
         // Tracks, per pointerId (one entry per finger or the mouse), which
-        // hexagon <use> element that pointer is currently over.
-        const activeHexByPointer = new Map();
+        // key's <g> element that pointer is currently over.
+        const activeKeyByPointer = new Map();
 
         // Tracks, per pointerId, the envelope of the note that pointer is
         // currently sounding, so it can be stopped when the pointer leaves.
         const envelopeByPointer = new Map();
 
-        // elementFromPoint() is expected to resolve straight to the
-        // hexagon <use> under the pointer, but walk up parentElement
-        // defensively in case something else is returned.
+        // elementFromPoint() returns the hexagon <use> under the pointer, so
+        // walk up parentElement to find the key it belongs to.
         function resolveNoteElement(el) {
             while (el instanceof Element) {
                 if (noteMap.has(el)) return el;
@@ -452,8 +478,8 @@
             return null;
         }
 
-        function playHex(hexEl) {
-            return playSemitones(noteMap.get(hexEl));
+        function playKey(keyEl) {
+            return playSemitones(noteMap.get(keyEl));
         }
 
         function stopNote(pointerId) {
@@ -462,13 +488,13 @@
             envelopeByPointer.delete(pointerId);
         }
 
-        // Updates which hex is highlighted for a pointer, removing the
+        // Updates which key is highlighted for a pointer, removing the
         // highlight from whatever it was previously over (if anything).
-        function setActiveHex(pointerId, hexEl) {
-            const previous = activeHexByPointer.get(pointerId);
+        function setActiveKey(pointerId, keyEl) {
+            const previous = activeKeyByPointer.get(pointerId);
             if (previous) previous.classList.remove('active');
-            if (hexEl) hexEl.classList.add('active');
-            activeHexByPointer.set(pointerId, hexEl || null);
+            if (keyEl) keyEl.classList.add('active');
+            activeKeyByPointer.set(pointerId, keyEl || null);
         }
 
         // pointerdown: start tracking this pointer (mouse button or finger).
@@ -478,38 +504,38 @@
             // Keep receiving move/up events for this pointer even if it
             // drags outside the SVG's own bounds.
             svgEl.setPointerCapture(event.pointerId);
-            const hexEl = resolveNoteElement(
+            const keyEl = resolveNoteElement(
                 document.elementFromPoint(event.clientX, event.clientY)
             );
-            setActiveHex(event.pointerId, hexEl);
-            if (hexEl) envelopeByPointer.set(event.pointerId, playHex(hexEl));
+            setActiveKey(event.pointerId, keyEl);
+            if (keyEl) envelopeByPointer.set(event.pointerId, playKey(keyEl));
         }
 
         // pointermove: only matters for pointers we're already tracking.
         // Re-hit-test at the current position; if it's now over a different
-        // hex than before (including moving into/out of a gap between keys),
+        // key than before (including moving into/out of a gap between keys),
         // stop the old note, move the highlight, and start the new key's
         // note if it's landed on one.
         function handlePointerMove(event) {
-            if (!activeHexByPointer.has(event.pointerId)) return;
+            if (!activeKeyByPointer.has(event.pointerId)) return;
             event.preventDefault();
-            const hexEl = resolveNoteElement(
+            const keyEl = resolveNoteElement(
                 document.elementFromPoint(event.clientX, event.clientY)
             );
-            const current = activeHexByPointer.get(event.pointerId);
-            if (hexEl === current) return;
+            const current = activeKeyByPointer.get(event.pointerId);
+            if (keyEl === current) return;
             stopNote(event.pointerId);
-            setActiveHex(event.pointerId, hexEl);
-            if (hexEl) envelopeByPointer.set(event.pointerId, playHex(hexEl));
+            setActiveKey(event.pointerId, keyEl);
+            if (keyEl) envelopeByPointer.set(event.pointerId, playKey(keyEl));
         }
 
         // pointerup/pointercancel: stop this pointer's note, clear its
         // highlight, and stop tracking it.
         function handlePointerUp(event) {
             stopNote(event.pointerId);
-            const previous = activeHexByPointer.get(event.pointerId);
+            const previous = activeKeyByPointer.get(event.pointerId);
             if (previous) previous.classList.remove('active');
-            activeHexByPointer.delete(event.pointerId);
+            activeKeyByPointer.delete(event.pointerId);
         }
 
         svgEl.addEventListener('pointerdown', handlePointerDown, { passive: false });
