@@ -3,7 +3,7 @@ Software associated with coloured shape notes for music. The shape notes use the
 
 The colours are defined in [OKLCH](https://www.w3.org/TR/css-color-4/#ok-lab), a perceptual colour space that browsers support natively. The 12 hues are 30° apart, starting from a red at 24° (*la*). Lightness follows a sine wave around the hue circle, peaking at yellow-green and lowest at violet. Each note is as vivid as the screen's colour range allows, up to a limit: its chroma (how vivid it is) is never more than 0.10 above that of the least vivid note. Screens that support Display P3 get a more vivid set of colours from the same rule. The background is perceptual middle grey. The hues, lightness and background are explained in [issue #2](https://github.com/speechchemistry/shape-notes/issues/2#issuecomment-6709456574), and the chroma rule and full values are in [issue #11](https://github.com/speechchemistry/shape-notes/issues/11#issuecomment-8278124290). Browsers without OKLCH support get the equivalent sRGB hex colours.
 
-For now I've made the Wicki–Hayden multi-touch keyboard available at [https://speechchemistry.github.io/shape-notes/major_notes_with_touch_online.html](https://speechchemistry.github.io/shape-notes/major_notes_with_touch_online.html) .
+For now I've made the Wicki–Hayden multi-touch keyboard available at [https://speechchemistry.github.io/shape-notes/play](https://speechchemistry.github.io/shape-notes/play) .
 
 ## Options
 
@@ -17,10 +17,10 @@ Settings go in the page address rather than on screen, so they stay out of the w
 
 Examples:
 
-- [Start on D3](https://speechchemistry.github.io/shape-notes/major_notes_with_touch_online.html?start=D3)
-- [Pentatonic](https://speechchemistry.github.io/shape-notes/major_notes_with_touch_online.html?layout=pentatonic)
-- [Chromatic](https://speechchemistry.github.io/shape-notes/major_notes_with_touch_online.html?layout=chromatic)
-- [Start on G2 with sustain](https://speechchemistry.github.io/shape-notes/major_notes_with_touch_online.html?start=G2&sustain=on)
+- [Start on D3](https://speechchemistry.github.io/shape-notes/play?start=D3)
+- [Pentatonic](https://speechchemistry.github.io/shape-notes/play?layout=pentatonic)
+- [Chromatic](https://speechchemistry.github.io/shape-notes/play?layout=chromatic)
+- [Start on G2 with sustain](https://speechchemistry.github.io/shape-notes/play?start=G2&sustain=on)
 
 ## Colouring scores
 

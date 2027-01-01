@@ -4,7 +4,7 @@ import MuseScore 3.0
 // Colours notes by tonic sol-fa ("red la" scheme), relative to the key signature,
 // and gives them Aikin 7-shape noteheads.
 // Colours from https://github.com/speechchemistry/shape-notes
-// (major_notes_with_touch_online.html, sRGB values).
+// (play.html, sRGB values).
 // Minor keys are treated as their relative major (la-based minor),
 // like the original music21 script.
 

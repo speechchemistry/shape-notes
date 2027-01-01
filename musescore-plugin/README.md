@@ -1,6 +1,6 @@
 # Shape Note Colours: MuseScore plugin
 
-Colours the noteheads in a MuseScore score by tonic sol-fa and gives them Aikin (7-shape) noteheads, using the same colours as the [multi-touch keyboard](../major_notes_with_touch_online.html). It's written for MuseScore 4.
+Colours the noteheads in a MuseScore score by tonic sol-fa and gives them Aikin (7-shape) noteheads, using the same colours as the [multi-touch keyboard](../play.html). It's written for MuseScore 4.
 
 ## Installing
 

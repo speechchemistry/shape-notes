@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # File name: colour_notes_using_music21.py
 # Description: Colours notes by tonic solfa (red la). Colours match
-# major_notes_with_touch_online.html (sRGB values).
+# play.html (sRGB values).
 
 import os
 import sys
