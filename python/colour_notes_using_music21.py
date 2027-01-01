@@ -23,21 +23,21 @@ def redlacolour_of_solfa(solfa):
     Args:
         note: the note expressed in solfa e.g. do
     Returns
-        redlacolour: a hash code in a string e.g. doh = #5727a5
+        redlacolour: a hash code in a string e.g. doh = #581fab
     """
     redlacolour = '#000000'
-    if solfa == 'la': redlacolour = '#db3e42'
-    elif solfa == 'ta': redlacolour = '#046e98'
-    elif solfa == 'ti': redlacolour = '#d8a635'
-    elif solfa == 'do': redlacolour = '#5727a5'
-    elif solfa == 'ra': redlacolour = '#4fcd55'
-    elif solfa == 're': redlacolour = '#aa2b6c'
+    if solfa == 'la': redlacolour = '#de393f'
+    elif solfa == 'ta': redlacolour = '#006e98'
+    elif solfa == 'ti': redlacolour = '#dca504'
+    elif solfa == 'do': redlacolour = '#581fab'
+    elif solfa == 'ra': redlacolour = '#4bce52'
+    elif solfa == 're': redlacolour = '#b3106d'
     elif solfa == 'ma': redlacolour = '#05909b'
-    elif solfa == 'mi': redlacolour = '#df7d33'
-    elif solfa == 'fa': redlacolour = '#1342c1'
-    elif solfa == 'fi': redlacolour = '#b6c03f'
-    elif solfa == 'so': redlacolour = '#7e2387'
-    elif solfa == 'lo': redlacolour = '#2ab295'
+    elif solfa == 'mi': redlacolour = '#e97701'
+    elif solfa == 'fa': redlacolour = '#1442bf'
+    elif solfa == 'fi': redlacolour = '#b6c104'
+    elif solfa == 'so': redlacolour = '#840a8f'
+    elif solfa == 'lo': redlacolour = '#05b494'
     else: redlacolour = '#000000' # if for some reason there is no match
     return redlacolour
 

@@ -15,9 +15,8 @@ major_notes_with_touch_online.html). This script:
 
 The colour model is the one from issues #2 and #11: hues every 30 degrees
 from a red anchor at 24 degrees, L = 0.597 + 0.18 sin(H - 24 degrees).
-Chroma is a blend between equal chroma for every note and each note's
-maximum in the gamut, set so the most vivid note has twice the chroma of
-the least vivid.
+Each note gets its own maximum chroma in the gamut, but never more than
+0.10 above the lowest maximum of the twelve.
 
 Usage:
     python3 musescore_to_html.py page-1.svg page-2.svg -o hymn.html
@@ -43,19 +42,24 @@ ORDER = ["do", "di", "re", "ri", "mi", "fa", "fi", "so", "si", "la", "li", "ti"]
 
 # Fallback hex colours exactly as in major_notes_with_touch_online.html and
 # in MuseScore's exports; these are how the script recognises each note.
-HEX = {"do": "#5727a5", "re": "#aa2b6c", "mi": "#df7d33", "fa": "#1342c1",
-       "so": "#7e2387", "la": "#db3e42", "ti": "#d8a635", "fi": "#b6c03f",
-       "di": "#4fcd55", "si": "#2ab295", "ri": "#05909b", "li": "#046e98"}
+HEX = {"do": "#581fab", "re": "#b3106d", "mi": "#e97701", "fa": "#1442bf",
+       "so": "#840a8f", "la": "#de393f", "ti": "#dca504", "fi": "#b6c104",
+       "di": "#4bce52", "si": "#05b494", "ri": "#05909b", "li": "#006e98"}
 
-# The fallbacks before issue #11 (95% of the sRGB maximum chroma), so that
-# scores coloured with the older plugin are still recognised.
+# Earlier fallbacks, so that scores coloured with older versions of the
+# plugin are still recognised. First the blend that issue #11 started with:
+BLEND_HEX = {"do": "#5727a5", "re": "#aa2b6c", "mi": "#df7d33", "fa": "#1342c1",
+             "so": "#7e2387", "la": "#db3e42", "ti": "#d8a635", "fi": "#b6c03f",
+             "di": "#4fcd55", "si": "#2ab295", "ri": "#05909b", "li": "#046e98"}
+
+# and before that, 95% of the sRGB maximum chroma (issue #2):
 OLD_HEX = {"do": "#5a11b4", "re": "#b2146d", "mi": "#e6791c", "fa": "#0336d6",
            "so": "#830f8e", "la": "#e91d33", "ti": "#daa621", "fi": "#b6c123",
            "di": "#27d23a", "si": "#21b395", "ri": "#19909a", "li": "#116e96"}
 
 BACKGROUND_OKLCH = "oklch(0.569 0 0)"
 BACKGROUND_HEX = "#777777"
-VIVID_RATIO = 2  # chroma of the most vivid note / the least vivid
+MAX_CHROMA_GAP = 0.10  # most a note's chroma can be above the least vivid's
 
 
 def lightness(hue):
@@ -100,20 +104,17 @@ def max_chroma(L, h, space):
 def palette(space):
     """{note: 'oklch(L C H)'}, balancing chroma between notes (issue #11).
 
-    Every note goes the same fraction t of the way from the shared equal
-    chroma (the lowest maximum of the twelve) to its own maximum.
+    Each note gets its own maximum, but never more than MAX_CHROMA_GAP
+    above the lowest maximum of the twelve.
     """
     light = {h: round(lightness(h), 3) for h in NOTES}
     most = {h: max_chroma(light[h], h, space) for h in NOTES}
-    equal = min(most.values())
-    t = (VIVID_RATIO - 1) / (max(most.values()) / equal - 1)
+    ceiling = min(most.values()) + MAX_CHROMA_GAP
     out = {}
     for h, name in NOTES.items():
         L = light[h]
-        C = round(equal + t * (most[h] - equal), 3)
-        # Rounding up can leave the gamut: step back in.
-        while C > 0 and not _in_gamut(L, C, h, space):
-            C = round(C - 0.001, 3)
+        # Round down, so the colour stays inside the gamut.
+        C = math.floor(min(most[h], ceiling) * 1000) / 1000
         out[name] = f"oklch({L:.3f} {C:.3f} {h})"
     return out
 
@@ -186,8 +187,8 @@ def build_html(pages, title, page_mm):
     <style>
         /* Note colours from the OKLCH model in issues #2 and #11: hues every
            30° from a red anchor at 24°, L = 0.597 + 0.18 sin(H - 24°).
-           Chroma is balanced so the most vivid note has {VIVID_RATIO:g}× the
-           chroma of the least vivid.
+           Each note gets its own maximum chroma, but never more than
+           {MAX_CHROMA_GAP:.2f} above the lowest maximum of the twelve.
            Hex: sRGB fallbacks for browsers without oklch(). */
         :root {{
             --background: {BACKGROUND_HEX};
@@ -255,7 +256,7 @@ def main(argv=None):
     ap.add_argument("--title", help="page title (default: from the SVG)")
     args = ap.parse_args(argv)
 
-    hex_to_note = {v.lower(): k for d in (OLD_HEX, HEX) for k, v in d.items()}
+    hex_to_note = {v.lower(): k for d in (OLD_HEX, BLEND_HEX, HEX) for k, v in d.items()}
     unknown, pages, sizes = {}, [], []
     first_text = None
     for path in args.svgs:

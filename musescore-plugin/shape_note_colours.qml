@@ -12,23 +12,23 @@ MuseScore {
     id: shapeNoteColours
     title: "Shape Note Colours"
     description: "Colours notes by tonic sol-fa degree (red la) and gives them Aikin shape noteheads, relative to the key signature. Works on the selection, or the whole score if nothing is selected."
-    version: "0.3"
+    version: "0.4"
     categoryCode: "color-notes"
 
     // Index = semitones above do. Enharmonic pairs share a colour.
     property var solfaColours: [
-        "#5727a5", //  0 do
-        "#4fcd55", //  1 di / ra
-        "#aa2b6c", //  2 re
+        "#581fab", //  0 do
+        "#4bce52", //  1 di / ra
+        "#b3106d", //  2 re
         "#05909b", //  3 ri / ma
-        "#df7d33", //  4 mi
-        "#1342c1", //  5 fa
-        "#b6c03f", //  6 fi / se
-        "#7e2387", //  7 so
-        "#2ab295", //  8 si / lo
-        "#db3e42", //  9 la
-        "#046e98", // 10 li / ta
-        "#d8a635"  // 11 ti
+        "#e97701", //  4 mi
+        "#1442bf", //  5 fa
+        "#b6c104", //  6 fi / se
+        "#840a8f", //  7 so
+        "#05b494", //  8 si / lo
+        "#de393f", //  9 la
+        "#006e98", // 10 li / ta
+        "#dca504"  // 11 ti
     ]
 
     // tpc (tonal pitch class) runs along the circle of fifths: C = 14, G = 15, F = 13 ...
