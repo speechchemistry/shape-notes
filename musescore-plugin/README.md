@@ -21,7 +21,7 @@ Colours the noteheads in a MuseScore score by tonic sol-fa and gives them Aikin 
 
 ## Making a web page from the score
 
-MuseScore can only store sRGB colours. To show the score with the full OKLCH colours, as on the keyboard:
+MuseScore can only store sRGB colours. To add the more vivid Display P3 colours that the keyboard uses on screens that support them:
 
 1. Export the coloured score with **File → Export**, choosing **SVG**. MuseScore writes one file per page.
 2. Combine the pages with [`musescore_to_html.py`](../python/musescore_to_html.py):
@@ -29,6 +29,8 @@ MuseScore can only store sRGB colours. To show the score with the full OKLCH col
    ```
    python3 musescore_to_html.py hymn-1.svg hymn-2.svg -o hymn.html
    ```
+
+The script recognises notes by the plugin's current colours. If the score was coloured with an older version of the plugin, run the current version on it before exporting.
 
 ## Known limitations
 

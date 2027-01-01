@@ -1,21 +1,20 @@
 #!/usr/bin/env python3
-"""Wrap MuseScore SVG page exports in one HTML file, with P3 note colours.
+"""Wrap MuseScore SVG page exports in one HTML file, and add P3 note colours.
 
 MuseScore writes one SVG per page, with each notehead filled with the
-sRGB hex colour of its note (the fallback colours used in
-major_notes_with_touch_online.html). This script:
+sRGB colour that the Shape Note Colours plugin gave it. This script:
 
   * stacks the pages, in the order given, inline in a single HTML file,
-  * puts them on the app's perceptual middle grey, oklch(0.569 0 0),
-  * tags every coloured notehead with its note name, so CSS can recolour
-    it: the hex stays as a fallback, browsers with oklch() get the app's
-    sRGB colours, and displays that report P3 get its Display P3 colours,
+  * puts them on the keyboard's perceptual middle grey,
+  * tags every coloured notehead with its note name, so that screens that
+    support Display P3 get the keyboard's P3 colours. Other screens show
+    the score's own sRGB colours, unchanged,
   * scales the pages to the window width, and prints one score page per
     sheet of paper.
 
-The colour model is the one from issues #2 and #11: hues every 30 degrees
+The P3 colours follow the model from issues #2 and #11: hues every 30 degrees
 from a red anchor at 24 degrees, L = 0.597 + 0.18 sin(H - 24 degrees).
-Each note gets its own maximum chroma in the gamut, but never more than
+Each note gets its own maximum chroma in P3, but never more than
 0.10 above the lowest maximum of the twelve.
 
 Usage:
@@ -40,25 +39,13 @@ NOTES = {24: "la", 54: "mi", 84: "ti", 114: "fi", 144: "di", 174: "si",
          204: "ri", 234: "li", 264: "fa", 294: "do", 324: "so", 354: "re"}
 ORDER = ["do", "di", "re", "ri", "mi", "fa", "fi", "so", "si", "la", "li", "ti"]
 
-# Fallback hex colours exactly as in major_notes_with_touch_online.html and
-# in MuseScore's exports; these are how the script recognises each note.
+# The plugin's colours, which are how the script recognises each note. They
+# must match shape_note_colours.qml.
 HEX = {"do": "#581fab", "re": "#b3106d", "mi": "#e97701", "fa": "#1442bf",
        "so": "#840a8f", "la": "#de393f", "ti": "#dca504", "fi": "#b6c104",
        "di": "#4bce52", "si": "#05b494", "ri": "#05909b", "li": "#006e98"}
 
-# Earlier fallbacks, so that scores coloured with older versions of the
-# plugin are still recognised. First the blend that issue #11 started with:
-BLEND_HEX = {"do": "#5727a5", "re": "#aa2b6c", "mi": "#df7d33", "fa": "#1342c1",
-             "so": "#7e2387", "la": "#db3e42", "ti": "#d8a635", "fi": "#b6c03f",
-             "di": "#4fcd55", "si": "#2ab295", "ri": "#05909b", "li": "#046e98"}
-
-# and before that, 95% of the sRGB maximum chroma (issue #2):
-OLD_HEX = {"do": "#5a11b4", "re": "#b2146d", "mi": "#e6791c", "fa": "#0336d6",
-           "so": "#830f8e", "la": "#e91d33", "ti": "#daa621", "fi": "#b6c123",
-           "di": "#27d23a", "si": "#21b395", "ri": "#19909a", "li": "#116e96"}
-
-BACKGROUND_OKLCH = "oklch(0.569 0 0)"
-BACKGROUND_HEX = "#777777"
+BACKGROUND = "#777777"  # perceptual middle grey, oklch(0.569 0 0)
 MAX_CHROMA_GAP = 0.10  # most a note's chroma can be above the least vivid's
 
 
@@ -86,34 +73,32 @@ def _linear_p3(rgb):
             0.0358458302 * X - 0.0761723893 * Y + 0.9568845240 * Z)
 
 
-def _in_gamut(L, C, h, space):
-    rgb = _linear_srgb(L, C, h)
-    if space == "p3":
-        rgb = _linear_p3(rgb)
+def _in_p3(L, C, h):
+    rgb = _linear_p3(_linear_srgb(L, C, h))
     return all(-1e-6 <= v <= 1 + 1e-6 for v in rgb)
 
 
-def max_chroma(L, h, space):
+def max_chroma(L, h):
     lo, hi = 0.0, 0.5
     for _ in range(40):
         mid = (lo + hi) / 2
-        lo, hi = (mid, hi) if _in_gamut(L, mid, h, space) else (lo, mid)
+        lo, hi = (mid, hi) if _in_p3(L, mid, h) else (lo, mid)
     return lo
 
 
-def palette(space):
+def p3_palette():
     """{note: 'oklch(L C H)'}, balancing chroma between notes (issue #11).
 
     Each note gets its own maximum, but never more than MAX_CHROMA_GAP
     above the lowest maximum of the twelve.
     """
     light = {h: round(lightness(h), 3) for h in NOTES}
-    most = {h: max_chroma(light[h], h, space) for h in NOTES}
+    most = {h: max_chroma(light[h], h) for h in NOTES}
     ceiling = min(most.values()) + MAX_CHROMA_GAP
     out = {}
     for h, name in NOTES.items():
         L = light[h]
-        # Round down, so the colour stays inside the gamut.
+        # Round down, so the colour stays inside P3.
         C = math.floor(min(most[h], ceiling) * 1000) / 1000
         out[name] = f"oklch({L:.3f} {C:.3f} {h})"
     return out
@@ -166,15 +151,8 @@ def title_of(text, fallback):
 # ------------------------------------------------------------------- HTML
 
 def build_html(pages, title, page_mm):
-    srgb = palette("srgb")
-    p3 = palette("p3")
-
-    def block(values, indent):
-        pad = " " * indent
-        return "\n".join(f"{pad}--{n}: {values[n]};" for n in ORDER)
-
-    hex_block = "\n".join(f"            --{n}: {HEX[n]};" for n in ORDER)
-    note_rules = "\n".join(f"        svg .{n} {{ fill: var(--{n}); }}" for n in ORDER)
+    colours = p3_palette()
+    p3_rules = "\n".join(f"                svg .{n} {{ fill: {colours[n]}; }}" for n in ORDER)
     w, h = page_mm
     body = "\n".join(pages)
 
@@ -185,39 +163,19 @@ def build_html(pages, title, page_mm):
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{html.escape(title)}</title>
     <style>
-        /* Note colours from the OKLCH model in issues #2 and #11: hues every
-           30° from a red anchor at 24°, L = 0.597 + 0.18 sin(H - 24°).
-           Each note gets its own maximum chroma, but never more than
-           {MAX_CHROMA_GAP:.2f} above the lowest maximum of the twelve.
-           Hex: sRGB fallbacks for browsers without oklch(). */
-        :root {{
-            --background: {BACKGROUND_HEX};
-{hex_block}
-        }}
-
-        /* Chroma balanced within sRGB. */
-        @supports (color: oklch(0 0 0)) {{
-            :root {{
-                --background: {BACKGROUND_OKLCH};
-{block(srgb, 16)}
-            }}
-        }}
-
-        /* Wider-gamut screens: chroma balanced within Display P3,
-           same hue and lightness. */
+        /* The noteheads' own fills are the sRGB colours from MuseScore.
+           Screens that support Display P3 get these more vivid versions,
+           from the OKLCH model in issues #2 and #11: hues every 30° from a
+           red anchor at 24°, L = 0.597 + 0.18 sin(H - 24°). Each note gets
+           its own maximum chroma, but never more than {MAX_CHROMA_GAP:.2f} above the lowest
+           maximum of the twelve. */
         @media (color-gamut: p3) {{
             @supports (color: oklch(0 0 0)) {{
-                :root {{
-{block(p3, 20)}
-                }}
+{p3_rules}
             }}
         }}
 
-        /* The hex fill in the SVG stays as the last fallback; CSS beats
-           SVG presentation attributes. */
-{note_rules}
-
-        html {{ background: var(--background); }}
+        html {{ background: {BACKGROUND}; }}
         body {{ margin: 0; padding: 12px; }}
         .page {{
             display: block;
@@ -256,7 +214,7 @@ def main(argv=None):
     ap.add_argument("--title", help="page title (default: from the SVG)")
     args = ap.parse_args(argv)
 
-    hex_to_note = {v.lower(): k for d in (OLD_HEX, BLEND_HEX, HEX) for k, v in d.items()}
+    hex_to_note = {v.lower(): k for k, v in HEX.items()}
     unknown, pages, sizes = {}, [], []
     first_text = None
     for path in args.svgs:
@@ -268,7 +226,9 @@ def main(argv=None):
 
     if unknown:
         listed = ", ".join(f"{c} ×{n}" for c, n in sorted(unknown.items()))
-        print(f"warning: colours not in the note palette, left as they are: {listed}",
+        print(f"warning: colours not in the note palette, left as they are: {listed}\n"
+              "If these are notes, the score may have been coloured with an older version of\n"
+              "the plugin: run the current one on it in MuseScore and export it again.",
               file=sys.stderr)
 
     w = sizes[0].get("width", "210")

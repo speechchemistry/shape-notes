@@ -28,7 +28,7 @@ The same colours can be added to sheet music:
 
 - [`musescore-plugin/`](musescore-plugin/): a MuseScore 4 plugin that colours notes by tonic sol-fa and gives them Aikin shape noteheads, relative to the key signature.
 - [`python/colour_notes_using_music21.py`](python/colour_notes_using_music21.py): a [music21](https://web.mit.edu/music21/) script that colours the notes of a MIDI or MusicXML file and saves the result as MusicXML.
-- [`python/musescore_to_html.py`](python/musescore_to_html.py): turns a coloured score's SVG page exports from MuseScore into one HTML page, on the keyboard's grey background, with the OKLCH colours (and wider-gamut Display P3 colours on screens that support them). Needs only the Python standard library.
+- [`python/musescore_to_html.py`](python/musescore_to_html.py): turns a coloured score's SVG page exports from MuseScore into one HTML page, on the keyboard's grey background. It keeps the score's sRGB colours and adds the more vivid Display P3 colours for screens that support them. Needs only the Python standard library.
 
 ### Running the Python scripts
 
