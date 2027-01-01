@@ -5,6 +5,8 @@ The colours are defined in [OKLCH](https://www.w3.org/TR/css-color-4/#ok-lab), a
 
 For now I've made a multi-touch keyboard available at [https://speechchemistry.github.io/shape-notes/play](https://speechchemistry.github.io/shape-notes/play) . It's a Wicki–Hayden keyboard (hexagons) by default, and there's also a [piano](https://speechchemistry.github.io/shape-notes/play?keyboard=piano).
 
+No sound on an older iPhone (before iOS 16.4)? Turn off silent mode.
+
 ## Options
 
 Settings go in the page address rather than on screen, so they stay out of the way (and out of reach of curious fingers). Add them after a `?`, joined with `&`.

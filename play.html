@@ -249,6 +249,9 @@
     <script>
         // Initialize Web Audio API and the audio player
         const selectedPreset = _tone_0000_JCLive_sf2_file;
+        // iPhones mute web audio in silent mode unless the page says it is
+        // media playback, like a music app (iOS 16.4+; others skip this)
+        if (navigator.audioSession) navigator.audioSession.type = 'playback';
         const AudioContextFunc = window.AudioContext || window.webkitAudioContext;
         const audioContext = new AudioContextFunc();
         const player = new WebAudioFontPlayer();
